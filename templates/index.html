@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    <meta name="description" content="A premium, interactive dashboard for exploring and sharing Google Cloud BigQuery Release Notes.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar or Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">
+                    <i data-lucide="database" class="icon-bq"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery</h1>
+                    <span>Release Notes Explorer</span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <button id="theme-toggle" class="btn-icon" aria-label="Toggle Theme" title="Toggle Theme">
+                    <i data-lucide="sun" class="sun-icon"></i>
+                    <i data-lucide="moon" class="moon-icon"></i>
+                </button>
+                <button id="refresh-btn" class="btn btn-primary" title="Fetch fresh release notes">
+                    <i data-lucide="refresh-cw" class="icon-spin-hover" id="refresh-icon"></i>
+                    <span>Refresh Feed</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats Overview Banner -->
+        <section class="stats-overview" id="stats-container">
+            <div class="stat-card" data-type="all">
+                <span class="stat-num" id="stat-total">-</span>
+                <span class="stat-label">Total Notes</span>
+            </div>
+            <div class="stat-card" data-type="feature">
+                <span class="stat-num" id="stat-features">-</span>
+                <span class="stat-label">Features</span>
+            </div>
+            <div class="stat-card" data-type="announcement">
+                <span class="stat-num" id="stat-announcements">-</span>
+                <span class="stat-label">Announcements</span>
+            </div>
+            <div class="stat-card" data-type="issue">
+                <span class="stat-num" id="stat-issues">-</span>
+                <span class="stat-label">Issues</span>
+            </div>
+        </section>
+
+        <!-- Search and Filter Controls -->
+        <section class="controls-section">
+            <div class="search-wrapper">
+                <i data-lucide="search" class="search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search updates by keyword, feature, tag..." autocomplete="off">
+                <button id="clear-search" class="clear-btn" aria-label="Clear Search" style="display: none;">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+
+            <div class="filter-pills" id="filter-container">
+                <button class="pill active" data-filter="all">All Updates</button>
+                <button class="pill" data-filter="feature">Features</button>
+                <button class="pill" data-filter="announcement">Announcements</button>
+                <button class="pill" data-filter="issue">Issues & Fixes</button>
+                <button class="pill" data-filter="deprecation">Deprecations</button>
+            </div>
+            
+            <div class="sort-wrapper">
+                <label for="sort-select">Sort:</label>
+                <select id="sort-select" class="sort-dropdown">
+                    <option value="newest" selected>Newest First</option>
+                    <option value="oldest">Oldest First</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- Main Content Grid -->
+        <main class="feed-container">
+            <!-- Loading State -->
+            <div id="loading-state" class="state-view">
+                <div class="spinner"></div>
+                <h3>Fetching BigQuery Release Notes...</h3>
+                <p>Downloading latest feed items from Google Cloud docs.</p>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-state" class="state-view" style="display: none;">
+                <div class="error-icon-wrapper">
+                    <i data-lucide="alert-triangle"></i>
+                </div>
+                <h3>Failed to load release notes</h3>
+                <p id="error-message">Unknown error occurred.</p>
+                <button id="retry-btn" class="btn btn-secondary">
+                    <i data-lucide="rotate-ccw"></i> Retry Connection
+                </button>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="state-view" style="display: none;">
+                <div class="empty-icon-wrapper">
+                    <i data-lucide="search-code"></i>
+                </div>
+                <h3>No release notes match your search</h3>
+                <p>Try adjusting your keywords or clearing the active filters.</p>
+                <button id="reset-filters-btn" class="btn btn-secondary">Clear Filters</button>
+            </div>
+
+            <!-- Release Notes Grid -->
+            <div id="notes-grid" class="notes-grid" style="display: none;">
+                <!-- Cards will be dynamically inserted here -->
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer-info">
+            <p>BigQuery Release Notes Explorer &bull; Powered by Flask, HTML5, Vanilla CSS & JS</p>
+            <p class="feed-origin-text">Data source: <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener">Google Cloud BigQuery Feeds</a></p>
+        </footer>
+
+        <!-- Floating Action Bar (Tweet Selected Update) -->
+        <div id="selection-bar" class="selection-bar">
+            <div class="selection-bar-content">
+                <div class="selection-info">
+                    <i data-lucide="check-circle" class="success-icon"></i>
+                    <span id="selected-count-text">1 Update Selected</span>
+                </div>
+                <div class="selection-preview">
+                    <span id="selected-preview-text">"Gemini Cloud Assist SQL analysis..."</span>
+                </div>
+                <div class="selection-actions">
+                    <button id="tweet-selected-btn" class="btn btn-twitter">
+                        <i data-lucide="twitter"></i>
+                        <span>Tweet Update</span>
+                    </button>
+                    <button id="copy-selected-btn" class="btn btn-outline" title="Copy text to clipboard">
+                        <i data-lucide="copy"></i>
+                        <span>Copy</span>
+                    </button>
+                    <button id="deselect-btn" class="btn btn-ghost" title="Clear selection">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main JavaScript Application -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
